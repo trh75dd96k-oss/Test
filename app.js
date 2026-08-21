@@ -1,4 +1,4 @@
-// Roof Component Pricing Tool
+// Roof Component Pricing Tool — click-through deck
 // All prices are illustrative placeholders (USD) — swap in real supplier/labor rates.
 
 const ROOFING_MATERIALS = [
@@ -38,7 +38,17 @@ const SERVICES = [
   { id: "labor-install", name: "Installation Labor", desc: "Crew labor for new roof install", unit: "square", unitPrice: 120, tiedToSquares: true },
 ];
 
+const SLIDES = [
+  { label: "Size", accent: "var(--sky-2)" },
+  { label: "Roofing", accent: "var(--roofing-2)" },
+  { label: "Underlayment", accent: "var(--trim-2)" },
+  { label: "Add-ons", accent: "var(--addons-2)" },
+  { label: "Labor", accent: "var(--services-2)" },
+  { label: "Estimate", accent: "var(--gold-2)" },
+];
+
 const state = {
+  currentSlide: 0,
   roofArea: 2000,
   wasteFactor: 10,
   roofing: "shingle-arch",
@@ -86,13 +96,15 @@ function renderChoiceGroup(containerId, items, selectedId, groupName, onSelect) 
     `;
     wrap.querySelector("input").addEventListener("change", () => {
       onSelect(item.id);
-      render();
+      if (containerId === "roofingOptions") rebuildRoofing();
+      else rebuildUnderlayment();
+      updateDerived();
     });
     el.appendChild(wrap);
   });
 }
 
-function renderQtyGroup(containerId, items, qtyMap, enabledMap) {
+function renderQtyGroup(containerId, items, qtyMap, enabledMap, rebuildFn) {
   const el = document.getElementById(containerId);
   el.innerHTML = "";
   items.forEach((item) => {
@@ -121,7 +133,8 @@ function renderQtyGroup(containerId, items, qtyMap, enabledMap) {
 
     wrap.querySelector('[data-role="enable"]').addEventListener("change", (e) => {
       enabledMap[item.id] = e.target.checked;
-      render();
+      rebuildFn();
+      updateDerived();
     });
 
     if (!tied) {
@@ -130,24 +143,39 @@ function renderQtyGroup(containerId, items, qtyMap, enabledMap) {
         let v = Math.max(0, Number(e.target.value) || 0);
         if (item.maxQty) v = Math.min(v, item.maxQty);
         qtyMap[item.id] = v;
-        render();
+        updateDerived();
       });
       wrap.querySelector('[data-action="inc"]').addEventListener("click", () => {
         let v = (qtyMap[item.id] || 0) + 1;
         if (item.maxQty) v = Math.min(v, item.maxQty);
         qtyMap[item.id] = v;
         if (v > 0) enabledMap[item.id] = true;
-        render();
+        rebuildFn();
+        updateDerived();
       });
       wrap.querySelector('[data-action="dec"]').addEventListener("click", () => {
         const v = Math.max(0, (qtyMap[item.id] || 0) - 1);
         qtyMap[item.id] = v;
-        render();
+        rebuildFn();
+        updateDerived();
       });
     }
 
     el.appendChild(wrap);
   });
+}
+
+function rebuildRoofing() {
+  renderChoiceGroup("roofingOptions", ROOFING_MATERIALS, state.roofing, "roofing", (id) => (state.roofing = id));
+}
+function rebuildUnderlayment() {
+  renderChoiceGroup("underlaymentOptions", UNDERLAYMENT, state.underlayment, "underlayment", (id) => (state.underlayment = id));
+}
+function rebuildAddons() {
+  renderQtyGroup("addonOptions", ADDONS, state.addonQty, state.addonEnabled, rebuildAddons);
+}
+function rebuildServices() {
+  renderQtyGroup("serviceOptions", SERVICES, state.serviceQty, state.serviceEnabled, rebuildServices);
 }
 
 function computeLineItems() {
@@ -203,8 +231,14 @@ function computeLineItems() {
   return lines;
 }
 
-function renderSummary() {
+function updateDerived() {
+  document.getElementById("squaresReadout").textContent = squares().toFixed(1);
+
   const lines = computeLineItems();
+  const total = lines.reduce((sum, l) => sum + l.amount, 0);
+  document.getElementById("headerTotalAmt").textContent = money(total);
+  document.getElementById("summaryTotal").textContent = money(total);
+
   const el = document.getElementById("summaryLines");
   el.innerHTML = "";
   if (lines.length === 0) {
@@ -224,45 +258,124 @@ function renderSummary() {
       el.appendChild(row);
     });
   }
-  const total = lines.reduce((sum, l) => sum + l.amount, 0);
-  document.getElementById("summaryTotal").textContent = money(total);
 }
 
-function render() {
-  document.getElementById("squaresReadout").textContent = squares().toFixed(1);
-
-  renderChoiceGroup("roofingOptions", ROOFING_MATERIALS, state.roofing, "roofing", (id) => (state.roofing = id));
-  renderChoiceGroup("underlaymentOptions", UNDERLAYMENT, state.underlayment, "underlayment", (id) => (state.underlayment = id));
-  renderQtyGroup("addonOptions", ADDONS, state.addonQty, state.addonEnabled);
-  renderQtyGroup("serviceOptions", SERVICES, state.serviceQty, state.serviceEnabled);
-
-  renderSummary();
+/* ---------- Deck navigation ---------- */
+function buildProgressDots() {
+  const track = document.getElementById("progressTrack");
+  track.innerHTML = "";
+  SLIDES.forEach((s, i) => {
+    if (i > 0) {
+      const conn = document.createElement("span");
+      conn.className = "dot-connector";
+      track.appendChild(conn);
+    }
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dot-step";
+    btn.style.setProperty("--accent", s.accent);
+    btn.dataset.index = i;
+    btn.setAttribute("aria-label", `Go to step ${i + 1}: ${s.label}`);
+    btn.innerHTML = `<span class="dot-num">${i + 1}</span><span class="dot-label">${s.label}</span>`;
+    btn.addEventListener("click", () => goToSlide(i));
+    track.appendChild(btn);
+  });
 }
 
-function attachTopFields() {
-  const areaInput = document.getElementById("roofArea");
-  const wasteInput = document.getElementById("wasteFactor");
-  areaInput.addEventListener("input", (e) => {
+function updateProgressState() {
+  document.querySelectorAll(".dot-step").forEach((btn) => {
+    const i = Number(btn.dataset.index);
+    btn.classList.toggle("active", i === state.currentSlide);
+    btn.classList.toggle("done", i < state.currentSlide);
+  });
+}
+
+function updateSlideVisibility() {
+  document.querySelectorAll(".slide").forEach((el) => {
+    el.classList.toggle("active", Number(el.dataset.index) === state.currentSlide);
+  });
+}
+
+function updateNavState() {
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const last = state.currentSlide === SLIDES.length - 1;
+
+  prevBtn.disabled = state.currentSlide === 0;
+
+  nextBtn.classList.toggle("restart", last);
+  nextBtn.classList.toggle("primary", !last);
+  nextBtn.textContent = last ? "Start Over ⟲" : "Next ›";
+
+  document.getElementById("slideCounter").textContent = `${state.currentSlide + 1} / ${SLIDES.length}`;
+}
+
+function goToSlide(i) {
+  state.currentSlide = Math.max(0, Math.min(SLIDES.length - 1, i));
+  updateSlideVisibility();
+  updateProgressState();
+  updateNavState();
+  const activeSlide = document.querySelector(".slide.active");
+  if (activeSlide) activeSlide.focus({ preventScroll: true });
+  document.querySelector(".deck-wrap").scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+function resetAll() {
+  state.roofArea = 2000;
+  state.wasteFactor = 10;
+  state.roofing = "shingle-arch";
+  state.underlayment = "synthetic";
+  initDefaults();
+  document.getElementById("roofArea").value = state.roofArea;
+  document.getElementById("wasteFactor").value = state.wasteFactor;
+  rebuildRoofing();
+  rebuildUnderlayment();
+  rebuildAddons();
+  rebuildServices();
+  updateDerived();
+}
+
+function goNext() {
+  if (state.currentSlide === SLIDES.length - 1) {
+    resetAll();
+    goToSlide(0);
+  } else {
+    goToSlide(state.currentSlide + 1);
+  }
+}
+function goPrev() {
+  goToSlide(state.currentSlide - 1);
+}
+
+function attachControls() {
+  document.getElementById("roofArea").addEventListener("input", (e) => {
     state.roofArea = Math.max(0, Number(e.target.value) || 0);
-    render();
+    updateDerived();
   });
-  wasteInput.addEventListener("input", (e) => {
+  document.getElementById("wasteFactor").addEventListener("input", (e) => {
     state.wasteFactor = Math.max(0, Number(e.target.value) || 0);
-    render();
+    updateDerived();
   });
+  document.getElementById("prevBtn").addEventListener("click", goPrev);
+  document.getElementById("nextBtn").addEventListener("click", goNext);
 
-  document.getElementById("resetBtn").addEventListener("click", () => {
-    state.roofArea = 2000;
-    state.wasteFactor = 10;
-    state.roofing = "shingle-arch";
-    state.underlayment = "synthetic";
-    initDefaults();
-    areaInput.value = state.roofArea;
-    wasteInput.value = state.wasteFactor;
-    render();
+  document.addEventListener("keydown", (e) => {
+    const el = document.activeElement;
+    const allow = el === document.body || el.closest(".deck-nav") || el.closest(".progress-track") || el.classList.contains("slide");
+    if (!allow) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); goNext(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goPrev(); }
   });
 }
 
 initDefaults();
-attachTopFields();
-render();
+buildProgressDots();
+rebuildRoofing();
+rebuildUnderlayment();
+rebuildAddons();
+rebuildServices();
+updateDerived();
+attachControls();
+updateSlideVisibility();
+updateProgressState();
+updateNavState();

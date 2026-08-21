@@ -10,104 +10,117 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="header-mark">
-        <div class="header-icon">
-          <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <path d="M4 22L20 8L36 22" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M9 19V33H31V19" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M17 33V24H23V33" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="header-text">
-          <h1>Roof Estimator</h1>
-          <p>Choose your roofing material, underlayment, and add-ons to build a live, itemized project price.</p>
-        </div>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="header-mark">
+      <div class="header-icon">
+        <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M4 22L20 8L36 22" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9 19V33H31V19" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M17 33V24H23V33" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       </div>
-      <div class="header-plate">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 11L12 3L21 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10V20H19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Instant Estimate Tool
+      <div class="header-text">
+        <h1>Roof Estimator</h1>
+        <p>Click through each step to build your price.</p>
       </div>
     </div>
-  </header>
+    <div class="header-plate">
+      <span class="plate-label">Running total</span>
+      <span class="header-total-amt" id="headerTotalAmt">$0.00</span>
+    </div>
+  </div>
+</header>
 
-  <main class="layout">
-    <section class="builder">
+<div class="deck-wrap">
+  <nav class="progress-track" id="progressTrack" aria-label="Estimate steps"></nav>
 
-      <div class="card">
-        <div class="card-head"><h2>Roof size</h2></div>
-        <p class="hint">Quantities for the roofing surface scale automatically with this area. 1 "square" = 100&nbsp;sq&nbsp;ft.</p>
-        <div class="field-row">
-          <label for="roofArea">Roof area (sq ft)</label>
-          <input type="number" id="roofArea" min="0" step="10" value="2000" />
-        </div>
-        <div class="field-row">
-          <label for="wasteFactor">Waste factor (%)</label>
-          <input type="number" id="wasteFactor" min="0" max="50" step="1" value="10" />
-        </div>
-        <div class="squares-readout">
-          <span>Squares with waste</span>
-          <b id="squaresReadout">22.0</b>
-        </div>
+  <div class="slide-viewport">
+
+    <section class="slide" data-index="0" tabindex="-1">
+      <div class="slide-head">
+        <span class="slide-eyebrow">Step 1 of 6</span>
+        <h2>How big is the roof?</h2>
+        <p class="slide-hint">Quantities for the roofing surface scale automatically with this area. 1 "square" = 100&nbsp;sq&nbsp;ft.</p>
       </div>
-
-      <div class="card" data-group="roofing">
-        <div class="card-head">
-          <span class="badge-pill badge-roofing">Roofing</span>
-          <span class="card-note">Choose one</span>
-        </div>
-        <div class="options" id="roofingOptions"></div>
+      <div class="field-row">
+        <label for="roofArea">Roof area (sq ft)</label>
+        <input type="number" id="roofArea" min="0" step="10" value="2000" />
       </div>
-
-      <div class="card" data-group="underlayment">
-        <div class="card-head">
-          <span class="badge-pill badge-trim">Underlayment</span>
-          <span class="card-note">Choose one</span>
-        </div>
-        <div class="options" id="underlaymentOptions"></div>
+      <div class="field-row">
+        <label for="wasteFactor">Waste factor (%)</label>
+        <input type="number" id="wasteFactor" min="0" max="50" step="1" value="10" />
       </div>
-
-      <div class="card" data-group="addons">
-        <div class="card-head">
-          <span class="badge-pill badge-addons">Add-ons</span>
-          <span class="card-note">Optional</span>
-        </div>
-        <div class="options addon-options" id="addonOptions"></div>
+      <div class="squares-readout">
+        <span>Squares with waste</span>
+        <b id="squaresReadout">22.0</b>
       </div>
-
-      <div class="card" data-group="services">
-        <div class="card-head">
-          <span class="badge-pill badge-services">Labor &amp; Services</span>
-          <span class="card-note">Optional</span>
-        </div>
-        <div class="options addon-options" id="serviceOptions"></div>
-      </div>
-
     </section>
 
-    <aside class="summary" id="summary">
-      <div class="summary-inner">
-        <h2>Estimate</h2>
-        <p class="summary-sub">Updates live as you build.</p>
-        <div class="summary-lines" id="summaryLines"></div>
-
-        <div class="seal">
-          <div class="seal-medallion">
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 8.6L21.4 9L15.9 13.3L17.8 20.1L12 16.2L6.2 20.1L8.1 13.3L2.6 9L9.6 8.6L12 2Z" fill="#7a5305" fill-opacity="0.35" stroke="#5b3d02" stroke-width="0.6"/></svg>
-          </div>
-          <div class="seal-text">
-            <div class="seal-label">Total Estimate</div>
-            <div class="total-figure" id="summaryTotal">$0.00</div>
-          </div>
-        </div>
-
-        <button id="resetBtn" type="button">Reset selections</button>
-        <p class="disclaimer">Estimate only. Prices are illustrative placeholders — swap in your own supplier &amp; labor rates.</p>
+    <section class="slide" data-index="1" tabindex="-1" data-group="roofing">
+      <div class="slide-head">
+        <span class="slide-eyebrow">Step 2 of 6</span>
+        <span class="badge-pill badge-roofing">Roofing</span>
+        <h2>Pick your roofing material</h2>
       </div>
-    </aside>
-  </main>
+      <div class="options" id="roofingOptions"></div>
+    </section>
 
-  <script src="app.js"></script>
+    <section class="slide" data-index="2" tabindex="-1" data-group="underlayment">
+      <div class="slide-head">
+        <span class="slide-eyebrow">Step 3 of 6</span>
+        <span class="badge-pill badge-trim">Underlayment</span>
+        <h2>Choose your underlayment</h2>
+      </div>
+      <div class="options" id="underlaymentOptions"></div>
+    </section>
+
+    <section class="slide" data-index="3" tabindex="-1" data-group="addons">
+      <div class="slide-head">
+        <span class="slide-eyebrow">Step 4 of 6</span>
+        <span class="badge-pill badge-addons">Add-ons</span>
+        <h2>Add any extra components</h2>
+        <p class="slide-hint">Optional — check the ones you need and set a quantity.</p>
+      </div>
+      <div class="options addon-options" id="addonOptions"></div>
+    </section>
+
+    <section class="slide" data-index="4" tabindex="-1" data-group="services">
+      <div class="slide-head">
+        <span class="slide-eyebrow">Step 5 of 6</span>
+        <span class="badge-pill badge-services">Labor &amp; Services</span>
+        <h2>Add labor and site services</h2>
+        <p class="slide-hint">Optional — tear-off and installation labor scale with roof squares.</p>
+      </div>
+      <div class="options addon-options" id="serviceOptions"></div>
+    </section>
+
+    <section class="slide slide-finale" data-index="5" tabindex="-1">
+      <div class="slide-head">
+        <span class="slide-eyebrow">Step 6 of 6</span>
+        <h2>Your estimate</h2>
+      </div>
+      <div class="seal-hero">
+        <div class="seal-medallion">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 8.6L21.4 9L15.9 13.3L17.8 20.1L12 16.2L6.2 20.1L8.1 13.3L2.6 9L9.6 8.6L12 2Z" fill="#7a5305" fill-opacity="0.35" stroke="#5b3d02" stroke-width="0.6"/></svg>
+        </div>
+        <div class="seal-label">Total Estimate</div>
+        <div class="total-figure" id="summaryTotal">$0.00</div>
+      </div>
+      <div class="summary-lines" id="summaryLines"></div>
+      <p class="disclaimer">Estimate only. Prices are illustrative placeholders — swap in your own supplier and labor rates.</p>
+    </section>
+
+  </div>
+
+  <div class="deck-nav">
+    <button class="nav-btn" id="prevBtn" type="button">‹ Back</button>
+    <span class="slide-counter" id="slideCounter">1 / 6</span>
+    <button class="nav-btn primary" id="nextBtn" type="button">Next ›</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>
