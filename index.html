@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roof Component Pricing Tool</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1>Roof Component Pricing Tool</h1>
+      <p class="subtitle">Pick your materials and add-ons to build a live project estimate.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="builder">
+
+      <div class="card">
+        <h2>Roof Size</h2>
+        <p class="hint">Material quantities for the roofing surface scale automatically with this area. 1 "square" = 100&nbsp;sq&nbsp;ft.</p>
+        <div class="field-row">
+          <label for="roofArea">Roof area (sq ft)</label>
+          <input type="number" id="roofArea" min="0" step="10" value="2000" />
+        </div>
+        <div class="field-row">
+          <label for="wasteFactor">Waste factor (%)</label>
+          <input type="number" id="wasteFactor" min="0" max="50" step="1" value="10" />
+        </div>
+        <div class="squares-readout">
+          <span id="squaresReadout">22.0</span> squares (with waste)
+        </div>
+      </div>
+
+      <div class="card" data-group="roofing" data-mode="single">
+        <h2>Roofing Material <span class="required">choose one</span></h2>
+        <div class="options" id="roofingOptions"></div>
+      </div>
+
+      <div class="card" data-group="underlayment" data-mode="single">
+        <h2>Underlayment <span class="required">choose one</span></h2>
+        <div class="options" id="underlaymentOptions"></div>
+      </div>
+
+      <div class="card" data-group="addons" data-mode="multi">
+        <h2>Add-on Components <span class="optional">optional — set quantity</span></h2>
+        <div class="options addon-options" id="addonOptions"></div>
+      </div>
+
+      <div class="card" data-group="services" data-mode="multi">
+        <h2>Labor &amp; Services <span class="optional">optional</span></h2>
+        <div class="options addon-options" id="serviceOptions"></div>
+      </div>
+
+    </section>
+
+    <aside class="summary" id="summary">
+      <div class="summary-inner">
+        <h2>Estimate</h2>
+        <div class="summary-lines" id="summaryLines"></div>
+        <div class="summary-total">
+          <span>Total</span>
+          <span id="summaryTotal">$0.00</span>
+        </div>
+        <button id="resetBtn" type="button">Reset selections</button>
+        <p class="disclaimer">Estimate only. Prices are illustrative placeholders — replace with your own supplier &amp; labor rates.</p>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
