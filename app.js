@@ -4,7 +4,7 @@
 const ROOFING_MATERIALS = [
   { id: "shingle-3tab", name: "3-Tab Asphalt Shingles", desc: "Budget-friendly, flat profile", pricePerSquare: 90 },
   { id: "shingle-arch", name: "Architectural Shingles", desc: "Dimensional, most popular choice", pricePerSquare: 130 },
-  { id: "metal-standing-seam", name: "Metal – Standing Seam", desc: "Durable, energy efficient", pricePerSquare: 350 },
+  { id: "metal-standing-seam", name: "Metal — Standing Seam", desc: "Durable, energy efficient", pricePerSquare: 350 },
   { id: "wood-shake", name: "Wood Shake Shingles", desc: "Natural look, higher upkeep", pricePerSquare: 400 },
   { id: "clay-tile", name: "Clay Tile", desc: "Long-lasting, heavier structure", pricePerSquare: 850 },
   { id: "slate-tile", name: "Natural Slate Tile", desc: "Premium, 75+ year lifespan", pricePerSquare: 1200 },
@@ -76,14 +76,13 @@ function renderChoiceGroup(containerId, items, selectedId, groupName, onSelect) 
   items.forEach((item) => {
     const wrap = document.createElement("label");
     wrap.className = "option" + (item.id === selectedId ? " selected" : "");
-    const perSquare = item.pricePerSquare;
     wrap.innerHTML = `
       <input type="radio" name="${groupName}" value="${item.id}" ${item.id === selectedId ? "checked" : ""} />
       <div class="option-body">
         <div class="option-name">${item.name}</div>
         <div class="option-desc">${item.desc}</div>
       </div>
-      <div class="option-price">${money(perSquare)}/sq</div>
+      <div class="price-tag">${money(item.pricePerSquare)}/sq</div>
     `;
     wrap.querySelector("input").addEventListener("change", () => {
       onSelect(item.id);
@@ -93,7 +92,7 @@ function renderChoiceGroup(containerId, items, selectedId, groupName, onSelect) 
   });
 }
 
-function renderQtyGroup(containerId, items, qtyMap, enabledMap, tiedToSquaresGetter) {
+function renderQtyGroup(containerId, items, qtyMap, enabledMap) {
   const el = document.getElementById(containerId);
   el.innerHTML = "";
   items.forEach((item) => {
@@ -103,21 +102,21 @@ function renderQtyGroup(containerId, items, qtyMap, enabledMap, tiedToSquaresGet
     wrap.className = "option" + (enabled ? " selected" : "");
 
     const qtyControlHtml = tied
-      ? `<div class="qty-control"><span class="qty-unit">auto</span></div>`
+      ? `<div class="qty-control"><span class="qty-unit">Auto</span></div>`
       : `<div class="qty-control">
-           <button type="button" data-action="dec">−</button>
+           <button type="button" data-action="dec" aria-label="Decrease quantity">−</button>
            <input type="number" min="0" step="1" value="${qtyMap[item.id]}" data-role="qty" ${item.maxQty ? `max="${item.maxQty}"` : ""} />
-           <button type="button" data-action="inc">+</button>
+           <button type="button" data-action="inc" aria-label="Increase quantity">+</button>
          </div>`;
 
     wrap.innerHTML = `
       <input type="checkbox" data-role="enable" ${enabled ? "checked" : ""} />
       <label class="option-body">
         <div class="option-name">${item.name}</div>
-        <div class="option-desc">${item.desc}${tied ? " — quantity follows roof squares" : ""}</div>
+        <div class="option-desc">${item.desc}${tied ? ' <span class="check">— quantity follows roof squares</span>' : ""}</div>
       </label>
       ${qtyControlHtml}
-      <div class="option-price">${money(item.unitPrice)}/${item.unit}</div>
+      <div class="price-tag">${money(item.unitPrice)}/${item.unit}</div>
     `;
 
     wrap.querySelector('[data-role="enable"]').addEventListener("change", (e) => {
@@ -158,6 +157,7 @@ function computeLineItems() {
   const roofing = ROOFING_MATERIALS.find((m) => m.id === state.roofing);
   if (roofing) {
     lines.push({
+      category: "roofing",
       name: roofing.name,
       qtyLabel: `${sq.toFixed(1)} sq × ${money(roofing.pricePerSquare)}`,
       amount: sq * roofing.pricePerSquare,
@@ -167,6 +167,7 @@ function computeLineItems() {
   const under = UNDERLAYMENT.find((m) => m.id === state.underlayment);
   if (under) {
     lines.push({
+      category: "trim",
       name: under.name,
       qtyLabel: `${sq.toFixed(1)} sq × ${money(under.pricePerSquare)}`,
       amount: sq * under.pricePerSquare,
@@ -178,6 +179,7 @@ function computeLineItems() {
     const qty = state.addonQty[a.id] || 0;
     if (qty <= 0) return;
     lines.push({
+      category: "addons",
       name: a.name,
       qtyLabel: `${qty} ${a.unit} × ${money(a.unitPrice)}`,
       amount: qty * a.unitPrice,
@@ -189,6 +191,7 @@ function computeLineItems() {
     const qty = s.tiedToSquares ? sq : state.serviceQty[s.id] || 0;
     if (qty <= 0) return;
     lines.push({
+      category: "services",
       name: s.name,
       qtyLabel: s.tiedToSquares
         ? `${qty.toFixed(1)} sq × ${money(s.unitPrice)}`
@@ -211,7 +214,11 @@ function renderSummary() {
       const row = document.createElement("div");
       row.className = "summary-line";
       row.innerHTML = `
-        <span class="name">${line.name}<span class="qty">${line.qtyLabel}</span></span>
+        <span class="dot dot-${line.category}"></span>
+        <span class="line-body">
+          <span class="name">${line.name}</span>
+          <span class="qty">${line.qtyLabel}</span>
+        </span>
         <span class="amount">${money(line.amount)}</span>
       `;
       el.appendChild(row);
